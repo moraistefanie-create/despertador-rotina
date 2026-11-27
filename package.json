@@ -1,0 +1,7 @@
+{
+  "name": "despertador-rotina",
+  "private": true,
+  "dependencies": {
+    "firebase-admin": "^12.6.0"
+  }
+}
