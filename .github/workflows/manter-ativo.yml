@@ -1,0 +1,19 @@
+name: Manter ativo
+on:
+  schedule:
+    - cron: "0 12 1,15 * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git config user.name "rotina-bot"
+          git config user.email "rotina-bot@users.noreply.github.com"
+          date -u > ultimo-ping.txt
+          git add ultimo-ping.txt
+          git commit -m "manter ativo"
+          git push
