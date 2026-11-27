@@ -96,7 +96,8 @@ const nome = (id) => (id === "mae" ? "Mãe" : id.charAt(0).toUpperCase() + id.sl
     const res = await admin.messaging().sendEachForMulticast({
       tokens: lista,
       notification: { title: m.titulo, body: m.texto },
-            webpush: { notification: { icon: "https://rotina-da-casa-a8cfc.web.app/icons/icon-192.png", tag: m.chave }, fcmOptions: { link: "https://rotina-da-casa-a8cfc.web.app/" } }
+                  webpush: { notification: { icon: "https://rotina-da-casa-a8cfc.web.app/icons/icon-192.png", tag: m.chave }, fcmOptions: { link: "https://rotina-da-casa-a8cfc.web.app/" } }
+    });
     res.responses.forEach((r, i) => {
       const c = r.error?.code || "";
       if (c.includes("not-registered") || c.includes("invalid-registration-token") || c.includes("invalid-argument")) invalidos.add(lista[i]);
