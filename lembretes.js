@@ -10,7 +10,7 @@ if (!sa.project_id) { console.error("Falta o segredo FIREBASE_SA no GitHub."); p
 admin.initializeApp({ credential: admin.credential.cert(sa) });
 const db = admin.firestore();
 
-const ATRASO_MAX = 25;          // o GitHub às vezes atrasa; aceita até 25 min de atraso
+const ATRASO_MAX = 90;          // o GitHub às vezes atrasa muito; ainda avisa até 90 min depois
 const RESUMO = 20 * 60 + 30;    // 20:30 resumo para a mãe
 
 function agoraSP() {
@@ -53,8 +53,9 @@ const nome = (id) => (id === "mae" ? "Mãe" : id.charAt(0).toUpperCase() + id.sl
     const quem = t.quem === "familia" ? [...pessoas] : [t.quem];
     for (const q of quem) {
       if (dia(q).t?.[t.id]) continue;
-      if (venceu(m)) add(`t_${t.id}_${q}`, q, "⏰ Hora da missão!", `${t.titulo} · vale ${t.estrelas || 1} ⭐`);
-      if (venceu(m + 30)) add(`t30_${t.id}_${q}`, q, "Ainda dá tempo! ⭐", `Falta marcar: ${t.titulo}`);
+      const k1 = `t_${t.id}_${q}`, k2 = `t30_${t.id}_${q}`;
+      if (venceu(m + 30)) { if (!jaFoi[k2]) { add(k2, q, "Ainda dá tempo! ⭐", `Falta marcar: ${t.titulo}`); jaFoi[k1] = true; } }
+      else if (venceu(m)) add(k1, q, "⏰ Hora da missão!", `${t.titulo} · vale ${t.estrelas || 1} ⭐`);
     }
   });
 
@@ -68,7 +69,8 @@ const nome = (id) => (id === "mae" ? "Mãe" : id.charAt(0).toUpperCase() + id.sl
 
   aSnap.forEach((d) => {
     const a = d.data();
-    if (!venceu(mins(a.hora) - 60)) return;
+    const ma = mins(a.hora);
+    if (!(venceu(ma - 60) && now.min < ma)) return;
     const quem = a.quem === "familia" ? [...pessoas] : [a.quem, "mae"];
     for (const q of new Set(quem)) add(`ag_${d.id}_${q}`, q, `📅 Daqui a 1 hora: ${a.titulo}`, `${a.hora}${a.local ? " · " + a.local : ""}`);
   });
@@ -96,7 +98,7 @@ const nome = (id) => (id === "mae" ? "Mãe" : id.charAt(0).toUpperCase() + id.sl
     const res = await admin.messaging().sendEachForMulticast({
       tokens: lista,
       notification: { title: m.titulo, body: m.texto },
-                  webpush: { notification: { icon: "https://rotina-da-casa-a8cfc.web.app/icons/icon-192.png", tag: m.chave }, fcmOptions: { link: "https://rotina-da-casa-a8cfc.web.app/" } }
+      webpush: { notification: { icon: "https://rotina-da-casa-a8cfc.web.app/icons/icon-192.png", tag: m.chave }, fcmOptions: { link: "https://rotina-da-casa-a8cfc.web.app/" } }
     });
     res.responses.forEach((r, i) => {
       const c = r.error?.code || "";
