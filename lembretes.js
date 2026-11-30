@@ -50,6 +50,11 @@ const nome = (id) => (id === "mae" ? "Mãe" : id.charAt(0).toUpperCase() + id.sl
     if (Array.isArray(t.dias) && t.dias.length && !t.dias.includes(now.dow)) return;
     hoje.push(t);
     const m = mins(t.hora);
+    // Missões de quem não usa o app (ex.: bebê) avisam outra pessoa (campo "avisar")
+    if (t.avisar) {
+      if (!dia(t.quem).t?.[t.id] && venceu(m)) add(`t_${t.id}_${t.avisar}`, t.avisar, `🍼 ${t.rotulo || "Rotina"}: ${t.titulo}`, `Horário: ${t.hora}`);
+      return;
+    }
     const quem = t.quem === "familia" ? [...pessoas] : [t.quem];
     for (const q of quem) {
       if (dia(q).t?.[t.id]) continue;
