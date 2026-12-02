@@ -35,8 +35,12 @@ const nome = (id) => (id === "mae" ? "Mãe" : id.charAt(0).toUpperCase() + id.sl
   const avSnap = await avRef.get();
   const jaFoi = avSnap.exists ? avSnap.data() : {};
 
-  const pessoas = new Set(), filhos = new Set();
-  mSnap.forEach((d) => { const m = d.data(); pessoas.add(m.pessoa); if (m.papel === "filho") filhos.add(m.pessoa); });
+  const pessoas = new Set(), filhos = new Set(), cuidadores = new Set();
+  mSnap.forEach((d) => {
+    const m = d.data();
+    if (m.papel === "cuidador") { cuidadores.add(m.pessoa); return; }
+    pessoas.add(m.pessoa); if (m.papel === "filho") filhos.add(m.pessoa);
+  });
   const dias = {};
   dSnap.forEach((d) => { const x = d.data(); dias[x.quem] = x; });
   const dia = (q) => dias[q] || { t: {}, ref: {}, agua: 0 };
@@ -52,7 +56,7 @@ const nome = (id) => (id === "mae" ? "Mãe" : id.charAt(0).toUpperCase() + id.sl
     const m = mins(t.hora);
     // Missões de quem não usa o app (ex.: bebê) avisam outra pessoa (campo "avisar")
     if (t.avisar) {
-      if (!dia(t.quem).t?.[t.id] && venceu(m)) add(`t_${t.id}_${t.avisar}`, t.avisar, `🍼 ${t.rotulo || "Rotina"}: ${t.titulo}`, `Horário: ${t.hora}`);
+      if (!dia(t.quem).t?.[t.id] && venceu(m)) for (const q of new Set([t.avisar, ...cuidadores])) add(`t_${t.id}_${q}`, q, `🍼 ${t.rotulo || "Rotina"}: ${t.titulo}`, `Horário: ${t.hora}`);
       return;
     }
     const quem = t.quem === "familia" ? [...pessoas] : [t.quem];
@@ -76,7 +80,7 @@ const nome = (id) => (id === "mae" ? "Mãe" : id.charAt(0).toUpperCase() + id.sl
     const a = d.data();
     const ma = mins(a.hora);
     if (!(venceu(ma - 60) && now.min < ma)) return;
-    const quem = a.quem === "familia" ? [...pessoas] : [a.quem, "mae"];
+    const quem = a.quem === "familia" ? [...pessoas] : a.quem === "giovanna" ? ["mae", ...cuidadores] : [a.quem, "mae"];
     for (const q of new Set(quem)) add(`ag_${d.id}_${q}`, q, `📅 Daqui a 1 hora: ${a.titulo}`, `${a.hora}${a.local ? " · " + a.local : ""}`);
   });
 
