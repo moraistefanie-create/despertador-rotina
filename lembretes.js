@@ -19,10 +19,20 @@ function agoraSP() {
   return { key: `${p.year}-${p.month}-${p.day}`, min: (Number(p.hour) % 24) * 60 + Number(p.minute), dow: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday) };
 }
 const mins = (h) => { const [a, b] = String(h || "").split(":").map(Number); return Number.isFinite(a) ? a * 60 + (b || 0) : -1; };
+// Quem recebe os avisos do bebê, por dia da semana (0 = domingo): [das, até] em minutos.
+// Mãe: sábado e domingo o dia todo; terça e sexta a partir de 12:00.
+// Cuidador: segunda, quarta e quinta o dia todo; terça e sexta até 12:00.
+const DIA = [0, 24 * 60], MANHA = [0, 12 * 60], TARDE = [12 * 60, 24 * 60];
+const COM_BEBE = {
+  mae: { 0: DIA, 6: DIA, 2: TARDE, 5: TARDE },
+  cuidador: { 1: DIA, 3: DIA, 4: DIA, 2: MANHA, 5: MANHA }
+};
+let comBebe = () => true;
 const nome = (id) => (id === "mae" ? "Mãe" : id.charAt(0).toUpperCase() + id.slice(1));
 
 (async () => {
   const now = agoraSP();
+  comBebe = (papel, m) => { const j = COM_BEBE[papel]?.[now.dow]; return !!j && m >= j[0] && m < j[1]; };
   const venceu = (alvo) => alvo >= 0 && alvo <= now.min && alvo > now.min - ATRASO_MAX;
 
   const [tSnap, aSnap, dSnap, mSnap, avRef] = await Promise.all([
@@ -56,7 +66,7 @@ const nome = (id) => (id === "mae" ? "Mãe" : id.charAt(0).toUpperCase() + id.sl
     const m = mins(t.hora);
     // Missões de quem não usa o app (ex.: bebê) avisam outra pessoa (campo "avisar")
     if (t.avisar) {
-      if (!dia(t.quem).t?.[t.id] && venceu(m)) for (const q of new Set([t.avisar, ...cuidadores])) add(`t_${t.id}_${q}`, q, `🍼 ${t.rotulo || "Rotina"}: ${t.titulo}`, `Horário: ${t.hora}`);
+      if (!dia(t.quem).t?.[t.id] && venceu(m)) for (const q of new Set([t.avisar, ...cuidadores])) if (comBebe(cuidadores.has(q) ? "cuidador" : "mae", m)) add(`t_${t.id}_${q}`, q, `🍼 ${t.rotulo || "Rotina"}: ${t.titulo}`, `Horário: ${t.hora}`);
       return;
     }
     const quem = t.quem === "familia" ? [...pessoas] : [t.quem];
@@ -118,3 +128,4 @@ const nome = (id) => (id === "mae" ? "Mãe" : id.charAt(0).toUpperCase() + id.sl
   await avRef.set(enviados, { merge: true });
   await Promise.all([...invalidos].map((t) => db.collection("tokens").doc(t).delete()));
 })().catch((e) => { console.error(e); process.exit(1); });
+
